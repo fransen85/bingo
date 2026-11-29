@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1aa7c9">
+<title>Bingo scherm (test)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff;
+  background:linear-gradient(#27b4d6 0%,#8fdcec 55%,#f6e3b4 56%,#ecd49a 100%)}
+.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin}
+h1{margin:0;font-family:Impact,"Arial Black",sans-serif;font-size:7vmin;letter-spacing:.05em;text-shadow:.5vmin .5vmin 0 #d9381e}
+.ball{width:50vmin;height:50vmin;border-radius:50%;background:#f27a0d;border:2vmin solid #fff;display:flex;align-items:center;justify-content:center;
+  font-family:Impact,"Arial Black",sans-serif;font-size:28vmin;box-shadow:0 2vmin 5vmin rgba(0,0,0,.3)}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+#klok{font-size:3.5vmin;font-weight:bold;color:#17406b}
+#tik{position:fixed;inset:0;background:rgba(12,42,77,.85);display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:6vmin;font-weight:bold;padding:5vmin;z-index:5}
+#tik small{display:block;font-size:3.5vmin;font-weight:normal;margin-top:2vmin}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BINGO TEST</h1>
+  <div class="ball" id="big">?</div>
+  <div id="klok">--:--:--</div>
+</div>
+<div id="tik">👆 Tik één keer op het scherm<small>Daarna mag deze app geluid maken en blijft het scherm aan.</small></div>
+<script>
+var ctx = null, last = null;
+
+// Klok: loopt elke seconde door, zodat je op de tv kunt zien of het beeld blijft lopen.
+function klok() { document.getElementById('klok').textContent = new Date().toLocaleTimeString('nl-NL'); }
+setInterval(klok, 1000); klok();
+
+// Geluid wordt in deze app gemaakt (niet door de voorleesstem van Android),
+// zodat het met "Eén app casten" mee naar de tv gaat.
+function piep() {
+  if (!ctx) return;
+  var t = ctx.currentTime;
+  [660, 880, 1320].forEach(function (f, i) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f; o.type = 'triangle';
+    g.gain.setValueAtTime(0, t + i * .12); g.gain.linearRampToValueAtTime(.35, t + i * .12 + .02);
+    g.gain.exponentialRampToValueAtTime(.001, t + i * .12 + .35);
+    o.connect(g); g.connect(ctx.destination); o.start(t + i * .12); o.stop(t + i * .12 + .4);
+  });
+}
+
+function toon(n, geluid) {
+  if (n === last) return;
+  last = n;
+  var b = document.getElementById('big');
+  b.textContent = n == null ? '?' : n;
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  if (geluid && n != null) piep();
+}
+
+function lees() {
+  try { var s = JSON.parse(localStorage.getItem('bingoTest')); return s ? s.n : null; } catch (e) { return null; }
+}
+
+// Berichten van de bediening ontvangen
+var kanaal = 'BroadcastChannel' in window ? new BroadcastChannel('bingo-test') : null;
+if (kanaal) kanaal.onmessage = function (e) { if (e.data && e.data.t === 'nummer') toon(e.data.n, true); };
+addEventListener('storage', function (e) { if (e.key === 'bingoTest') toon(lees(), true); });
+toon(lees(), false);
+
+// Laat de bediening weten dat dit scherm open is
+function hartslag() {
+  var o = {t: 'scherm', zichtbaar: document.visibilityState, geluid: !!ctx, tijd: Date.now()};
+  if (kanaal) kanaal.postMessage(o);
+  try { localStorage.setItem('bingoTestScherm', JSON.stringify(o)); } catch (e) {}
+}
+setInterval(hartslag, 1000); hartslag();
+document.addEventListener('visibilitychange', hartslag);
+
+document.getElementById('tik').onclick = function () {
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+  this.style.display = 'none';
+  piep(); hartslag();
+};
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && navigator.wakeLock && ctx) navigator.wakeLock.request('screen').catch(function () {});
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>

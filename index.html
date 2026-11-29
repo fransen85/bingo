@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17406b">
+<title>Bingo bediening (test)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS",Verdana,sans-serif;color:#17406b;background:#f6e3b4;padding:16px;text-align:center}
+h1{margin:4px 0 12px;font-size:24px}
+#status{padding:12px;border-radius:12px;font-weight:bold;margin-bottom:14px;background:#fde2dd;color:#a02a14}
+#status.ok{background:#d7f2e1;color:#1e7a45}
+#nu{font-family:Impact,"Arial Black",sans-serif;font-size:90px;line-height:1;color:#f27a0d;margin:10px 0}
+button{font:inherit;font-weight:bold;border:0;border-radius:14px;padding:14px 18px;color:#fff;background:#17406b;cursor:pointer}
+#trek{width:100%;font-size:30px;padding:22px;background:linear-gradient(#f28c1b,#d9381e);box-shadow:0 6px 0 #8f2410;text-transform:uppercase}
+#trek:active{transform:translateY(4px);box-shadow:0 2px 0 #8f2410}
+.rij{display:flex;gap:10px;justify-content:center;margin:18px 0}
+ol{text-align:left;line-height:1.5;padding-left:22px;font-size:15px}
+a.knop{display:inline-block;background:#1aa7c9;color:#fff;text-decoration:none;font-weight:bold;padding:14px 18px;border-radius:14px}
+.uitleg{background:#fff;border-radius:14px;padding:12px 14px;margin-top:18px;text-align:left}
+</style>
+</head>
+<body>
+<h1>🎱 Bingo bediening (test)</h1>
+<div id="status">Schermapp niet gevonden</div>
+<div id="nu">?</div>
+<button id="trek">Volgend nummer</button>
+<div class="rij"><button id="reset">Opnieuw (?)</button></div>
+
+<div class="uitleg">
+  <b>Zo test je het:</b>
+  <ol>
+    <li>Open de schermapp met de knop hieronder. Kies in Chrome via ⋮ <b>Toevoegen aan startscherm</b> en dan <b>Installeren</b>.</li>
+    <li>Open <b>Bingo scherm</b> vanaf je startscherm en tik één keer op het scherm.</li>
+    <li>Kies bij casten <b>Eén app casten</b> en dan <b>Bingo scherm</b>.</li>
+    <li>Zet je telefoon in <b>gesplitst scherm</b>: Bingo scherm boven en Chrome met deze pagina onder.</li>
+    <li>Druk op <b>Volgend nummer</b>. Op de tv moet het nummer veranderen en hoor je een piepje. De klok op de tv moet blijven doorlopen.</li>
+    <li>Probeer ook eens zonder gesplitst scherm: wissel van app en kijk wat de tv doet.</li>
+  </ol>
+  <div style="text-align:center"><a class="knop" href="scherm/" target="_blank">📺 Open schermapp</a></div>
+</div>
+
+<script>
+var n = null;
+try { var s = JSON.parse(localStorage.getItem('bingoTest')); if (s) n = s.n; } catch (e) {}
+var kanaal = 'BroadcastChannel' in window ? new BroadcastChannel('bingo-test') : null;
+
+function toon() { document.getElementById('nu').textContent = n == null ? '?' : n; }
+function stuur() {
+  try { localStorage.setItem('bingoTest', JSON.stringify({n: n, tijd: Date.now()})); } catch (e) {}
+  if (kanaal) kanaal.postMessage({t: 'nummer', n: n});
+  toon();
+}
+document.getElementById('trek').onclick = function () {
+  var v; do { v = 1 + Math.floor(Math.random() * 75); } while (v === n);
+  n = v; stuur();
+};
+document.getElementById('reset').onclick = function () { n = null; stuur(); };
+toon();
+
+// Status van de schermapp tonen
+var laatst = null;
+function verwerk(o) { if (o && o.t === 'scherm') laatst = o; }
+if (kanaal) kanaal.onmessage = function (e) { verwerk(e.data); };
+addEventListener('storage', function (e) { if (e.key === 'bingoTestScherm') try { verwerk(JSON.parse(e.newValue)); } catch (x) {} });
+setInterval(function () {
+  var st = document.getElementById('status');
+  var ok = laatst && Date.now() - laatst.tijd < 3500;
+  st.className = ok ? 'ok' : '';
+  st.textContent = !ok ? 'Schermapp niet gevonden (of gepauzeerd)'
+    : 'Schermapp verbonden ✅ · ' + (laatst.zichtbaar === 'visible' ? 'in beeld' : 'op de achtergrond') + ' · geluid ' + (laatst.geluid ? 'aan' : 'nog uit (tik op het scherm)');
+}, 1000);
+</script>
+</body>
+</html>
