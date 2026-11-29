@@ -127,7 +127,27 @@ var BINGO = (function () {
 
   function sorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
 
+  /* ---------- knop "app installeren" ---------- */
+  var promptEvt = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptEvt = e; });
+  function isApp() { return matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches; }
+  // btn = de knop; help = functie die een uitleg laat zien als Chrome geen installatievenster aanbiedt
+  function installButton(btn, help) {
+    if (isApp()) { btn.style.display = 'none'; return; }
+    btn.style.display = '';
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (promptEvt) {
+        promptEvt.prompt();
+        promptEvt.userChoice.then(function (r) { if (r.outcome === 'accepted') btn.style.display = 'none'; promptEvt = null; });
+      } else {
+        help('Installeren: tik in Chrome rechtsboven op ⋮ en kies "Toevoegen aan startscherm" → "Installeren". Staat er "Openen in app"? Dan is hij al geïnstalleerd.');
+      }
+    });
+    addEventListener('appinstalled', function () { btn.style.display = 'none'; });
+  }
+
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
-    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted};
+    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp};
 })();
