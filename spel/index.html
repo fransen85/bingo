@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#27b4d6">
+<title>Bingo spel – Familie Fransen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--or:#f28c1b;--red:#d9381e;--sea:#1aa7c9;--navy:#17406b;--sand:#f6e3b4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Trebuchet MS",Verdana,sans-serif;color:var(--navy);background:linear-gradient(#27b4d6 0%,#8fdcec 300px,var(--sand) 301px,#ecd49a 100%);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:10px 12px 30px;display:flex;flex-direction:column;gap:10px}
+h1{margin:0;text-align:center;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.05em;color:#fff;text-shadow:2px 2px 0 var(--red),4px 4px 0 rgba(0,0,0,.25);font-size:clamp(20px,5vw,42px)}
+.sub{text-align:center;font-weight:bold;color:#fff;text-shadow:1px 1px 3px rgba(0,0,0,.4);font-size:clamp(12px,2.6vw,18px)}
+#status{text-align:center;font-weight:bold;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.85);color:#a02a14}
+#status.ok{color:#1e7a45}
+.main{display:flex;gap:16px;align-items:center;justify-content:center}
+.ball{width:clamp(120px,32vw,230px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9a0,var(--or) 45%,var(--red));border:6px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:clamp(60px,17vw,140px);color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.3)}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.info{text-align:center}
+.count{font-weight:bold;font-size:15px}
+.last{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap;max-width:200px}
+.last span{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid var(--or);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px}
+button,select{font:inherit;font-weight:bold;border:0;border-radius:12px;padding:11px 14px;cursor:pointer;background:var(--navy);color:#fff}
+button.alt{background:var(--sea)}
+button.bingo{background:linear-gradient(#ffd000,#f28c1b);color:var(--navy)}
+button:disabled{opacity:.5}
+#draw{width:100%;font-size:clamp(26px,7vw,46px);padding:18px;border-radius:20px;background:linear-gradient(var(--or),var(--red));box-shadow:0 6px 0 #8f2410;letter-spacing:.05em;text-transform:uppercase}
+#draw:active{transform:translateY(4px);box-shadow:0 2px 0 #8f2410}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl.four button{flex:1 1 40%}
+@media(min-width:700px){.ctl.four button{flex:0 1 auto}}
+.grid{display:grid;gap:4px;background:rgba(255,255,255,.7);padding:6px;border-radius:12px;grid-template-columns:repeat(10,1fr)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(15,1fr)}}
+.grid div{display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff;color:#b8c4cc;font-weight:bold;font-size:14px;aspect-ratio:1.3}
+.grid div.on{background:linear-gradient(var(--or),var(--red));color:#fff}
+.grid div.now{outline:3px solid var(--navy)}
+details{background:rgba(255,255,255,.85);border-radius:12px;padding:10px 12px}
+summary{font-weight:bold;cursor:pointer}
+details .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+label{font-weight:bold}
+.foot{text-align:center;font-size:12px;color:var(--navy)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(12,42,77,.6);display:none;align-items:center;justify-content:center;overflow:auto;padding:10px}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:16px;padding:16px;width:min(96vw,760px);max-height:96vh;overflow:auto;text-align:center}
+.modal h2{margin:0 0 8px;font-size:22px}
+#cfgp .box{text-align:left}
+#cfgp .row{margin:12px 0}
+#cfgp input[type=text]{width:100%;padding:8px;font:inherit;border:2px solid #c9d6de;border-radius:8px;margin-top:4px}
+#cfgp img{max-height:80px;max-width:140px;border-radius:6px;vertical-align:middle;margin-right:8px;border:1px solid #ccc}
+#cfgp small{display:block;color:#5b6f7f;margin-top:4px;font-weight:normal}
+#rnum{font-family:Impact,"Arial Black",sans-serif;font-size:80px;line-height:1.1;color:#f27a0d}
+#rrec{font-size:22px;padding:14px 26px;background:var(--red)}
+#rrec.on{background:var(--navy);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.6}}
+#rgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+#rgrid div{padding:6px 0;border-radius:6px;background:#e8eef2;color:#7b8a96;font-weight:bold;font-size:12px;cursor:pointer}
+#rgrid div.ok{background:#2e9e5b;color:#fff}
+#rgrid div.cur{outline:3px solid var(--navy)}
+#bng video{width:100%;border-radius:12px;display:block;background:var(--sea)}
+#bnums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+#bnums span{min-width:44px;padding:6px 8px;border-radius:8px;background:linear-gradient(var(--or),var(--red));color:#fff;font-weight:bold;font-size:18px}
+#dlg{z-index:70}
+#dlg p{font-size:20px;font-weight:bold;margin:0 0 16px}
+#dlg button{margin:0 6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;font-weight:bold;padding:12px 18px;border-radius:14px;display:none;z-index:80;text-align:center;max-width:92vw}
+</style>
+</head>
+<body>
+<div class="modal" id="dlg"><div class="box" style="max-width:520px"><p id="dlgtxt"></p><button id="dlgyes">Ja</button><button class="alt" id="dlgno">Annuleren</button></div></div>
+<div id="toast"></div>
+
+<div class="modal" id="bng"><div class="box">
+  <video id="bvid" src="../assets/bingo.mp4" playsinline preload="auto"></video>
+  <h2 style="margin-top:10px">🎉 Controleer de kaart</h2>
+  <p>Getrokken nummers op volgorde (<span id="bcnt"></span>):</p>
+  <div id="bnums"></div>
+  <div class="ctl"><button class="alt" id="bagain">🎉 Nog een keer</button><button id="bgo">▶ Verder spelen</button><button style="background:var(--red)" id="bnew">🔄 Nieuw spel</button></div>
+</div></div>
+
+<div class="modal" id="rec"><div class="box">
+  <h2>🎙 Eigen stem opnemen</h2>
+  <p id="rtxt"></p>
+  <div id="rnum">1</div>
+  <div class="ctl"><button id="rrec">⏺ Opnemen</button></div>
+  <div class="ctl" style="margin-top:8px"><button id="rprev">◀ Vorige</button><button id="rplay">▶ Beluister</button><button id="rnext">Volgende ▶</button></div>
+  <p style="font-size:14px">Tik op <b>Opnemen</b>, spreek het nummer uit en tik op <b>Stop</b>. Daarna gaat hij vanzelf naar het volgende nummer. Groene nummers zijn opgenomen.</p>
+  <div id="rgrid"></div>
+  <div class="ctl" style="margin-top:10px"><button class="alt" id="rexp">💾 Opslaan als bestand</button><button class="alt" id="rimp">📂 Laden uit bestand</button><input type="file" id="rfile" accept=".json,application/json" style="display:none"></div>
+  <div class="ctl" style="margin-top:8px"><button id="rclear">🗑 Alles wissen</button><button class="alt" id="rclose">Klaar</button></div>
+</div></div>
+
+<div class="modal" id="cfgp"><div class="box">
+  <h2 style="text-align:center">⚙ Beheer</h2>
+  <div class="row"><label>Titel</label><input type="text" id="ctitle"></div>
+  <div class="row"><label>Ondertitel</label><input type="text" id="csub"></div>
+  <div class="row"><label>Achtergrond tv-scherm</label><br>
+    <img id="cbgp" alt=""><button class="alt" id="cbgb">Kies afbeelding…</button> <button id="cbgr">Standaard</button>
+    <input type="file" id="cbgf" accept="image/*" style="display:none">
+    <small>Gebruik een liggende afbeelding (16:9, bijvoorbeeld 1920×1080). Bij een eigen afbeelding worden de titel, de ondertitel en het nummer er automatisch overheen gezet. De standaardafbeelding heeft de tekst al ingebouwd.</small></div>
+  <div class="row"><label>Openingsafbeelding</label> &nbsp; <label><input type="checkbox" id="cion"> tonen tot het eerste nummer</label><br>
+    <img id="cinp" alt=""><button class="alt" id="cinb">Kies afbeelding…</button> <button id="cinr">Standaard</button>
+    <input type="file" id="cinf" accept="image/*" style="display:none"></div>
+  <div class="row"><label>Kleur van de bal met het nummer</label> &nbsp; <input type="color" id="cball"></div>
+  <div class="ctl"><button class="alt" id="cexp">💾 Instellingen opslaan als bestand</button><button class="alt" id="cimp">📂 Instellingen laden</button><input type="file" id="cimpf" accept=".json,application/json" style="display:none"></div>
+  <div class="ctl" style="margin-top:8px"><button id="creset">Alles standaard</button><button id="csave" style="background:var(--red)">Opslaan</button><button class="alt" id="ccancel">Annuleren</button></div>
+</div></div>
+
+<div class="wrap">
+  <h1 id="htitle"></h1>
+  <div class="sub" id="hsub"></div>
+  <div id="status">Tv-scherm niet gevonden</div>
+  <button id="draw">🎱 Trek nummer</button>
+  <div class="main">
+    <div class="ball" id="big">?</div>
+    <div class="info"><div class="count" id="count"></div><div class="last" id="last"></div></div>
+  </div>
+  <div class="ctl four">
+    <button id="again">🔁 Herhaal</button>
+    <button class="bingo" id="bingo">🎉 BINGO!</button>
+    <button id="undo">↩ Ongedaan</button>
+    <button id="reset">🔄 Nieuw spel</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <details id="opts">
+    <summary>⚙ Instellingen</summary>
+    <div class="row"><label><input type="checkbox" id="speak"> Voorlezen</label></div>
+    <div class="row"><label>Stem:</label> <select id="voice"></select> <button id="test">🔊 Test</button></div>
+    <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Deze telefoon</option></select></div>
+    <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
+    <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
+  </details>
+  <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo</div>
+</div>
+
+<script src="../assets/common.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var st = BINGO.load(), set = BINGO.settings(), cfg = BINGO.DEF, scherm = null, lockUntil = 0, own = {};
+
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
+function ask(text, yes, no) {
+  var d = $('dlg'); $('dlgtxt').textContent = text;
+  $('dlgyes').onclick = function () { d.classList.remove('show'); yes(); };
+  $('dlgno').onclick = function () { d.classList.remove('show'); if (no) no(); };
+  d.classList.add('show');
+}
+function anyModal() { return !!document.querySelector('.modal.show'); }
+
+/* ---------- tv-scherm ---------- */
+function schermOk() { return scherm && Date.now() - scherm.tijd < 3500; }
+function geluidOpScherm() { return set.sound === 'scherm' && schermOk() && scherm.geluid; }
+function renderStatus() {
+  var s = $('status'), ok = schermOk();
+  s.className = ok ? 'ok' : '';
+  if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit deze telefoon)' : '');
+  else if (!scherm.geluid) s.textContent = '📺 Tv-scherm verbonden – tik één keer op het tv-scherm om het geluid aan te zetten';
+  else s.textContent = '📺 Tv-scherm verbonden ✅' + (scherm.zichtbaar === 'visible' ? '' : ' (op de achtergrond)') + ' · geluid via ' + (geluidOpScherm() ? 'tv' : 'deze telefoon');
+}
+setInterval(renderStatus, 1000);
+
+BINGO.on(function (m) {
+  if (m.t === 'scherm') { var eerst = !schermOk(); scherm = m; if (eerst) renderStatus(); }
+  else if (m.t === 'state') { st = BINGO.load(); render(false); }
+  else if (m.t === 'key') hostKey(m.k);
+});
+BINGO.send({t: 'ping'});
+
+/* ---------- geluid ---------- */
+function announce(n) {
+  if (!set.speak) return;
+  if (geluidOpScherm()) BINGO.send({t: 'say', n: n, voice: set.voice});
+  else BINGO.say(n, set.voice);
+}
+
+/* ---------- weergave ---------- */
+function render(anim) {
+  var d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
+  var big = $('big');
+  if (big.textContent !== String(cur)) { big.textContent = cur; if (anim !== false) { big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); } }
+  $('count').textContent = d.length + ' van ' + st.max + ' nummers';
+  $('last').innerHTML = d.slice(-6, -1).reverse().map(function (n) { return '<span>' + n + '</span>'; }).join('');
+  var h = '';
+  for (var i = 1; i <= st.max; i++) h += '<div class="' + (d.indexOf(i) > -1 ? 'on' : '') + (i === cur ? ' now' : '') + '">' + i + '</div>';
+  $('grid').innerHTML = h;
+  $('max').value = st.max;
+  if (!st.bingo && $('bng').classList.contains('show')) { $('bng').classList.remove('show'); $('bvid').pause(); BINGO.stopApplaus(); }
+}
+function commit() { BINGO.save(st); render(); }
+
+/* ---------- spel ---------- */
+var wake = null;
+function wakeLock() { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); }
+function draw() {
+  if (st.bingo || Date.now() < lockUntil) return;
+  lockUntil = Date.now() + 1500;
+  var b = $('draw'); b.disabled = true; setTimeout(function () { b.disabled = false; }, 1500);
+  var left = [];
+  for (var i = 1; i <= st.max; i++) if (st.drawn.indexOf(i) < 0) left.push(i);
+  if (!left.length) { toast('Alle nummers zijn getrokken!'); return; }
+  var n = left[Math.floor(Math.random() * left.length)];
+  st.drawn.push(n); commit(); announce(n); wakeLock();
+}
+function again() {
+  if (!st.drawn.length) { toast('Er is nog geen nummer getrokken.'); return; }
+  var n = st.drawn[st.drawn.length - 1];
+  if (!set.speak) { toast('Voorlezen staat uit. Het laatste nummer is ' + n + '.'); return; }
+  announce(n);
+}
+function undo() {
+  if (!st.drawn.length) { toast('Er is nog geen nummer getrokken.'); return; }
+  var n = st.drawn[st.drawn.length - 1];
+  ask('Nummer ' + n + ' terugleggen?', function () { st.drawn.pop(); commit(); toast('Nummer ' + n + ' is teruggelegd.'); });
+}
+function playBingo() {
+  BINGO.stop();
+  var lokaal = !geluidOpScherm();
+  st.snd = lokaal ? 'spel' : 'scherm'; st.bn = (st.bn || 0) + 1;
+  var v = $('bvid'); v.muted = !lokaal; v.currentTime = 0; v.play().catch(function () { v.muted = true; v.play().catch(function () {}); });
+  if (lokaal) BINGO.playApplaus(); else BINGO.stopApplaus();
+  BINGO.save(st);
+}
+function bingo() {
+  if (st.bingo) return;
+  if (!st.drawn.length) { toast('Er is nog geen nummer getrokken.'); return; }
+  st.bingo = true;
+  $('bcnt').textContent = st.drawn.length + ' nummers';
+  $('bnums').innerHTML = BINGO.sorted(st.drawn).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+  $('bng').classList.add('show');
+  playBingo();
+}
+function endBingo() { st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
+function newGame() { st.drawn = []; st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
+
+$('draw').onclick = draw;
+$('again').onclick = again;
+$('undo').onclick = undo;
+$('bingo').onclick = bingo;
+$('reset').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
+$('bagain').onclick = playBingo;
+$('bgo').onclick = endBingo;
+$('bnew').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
+$('max').onchange = function () {
+  var sel = this, nv = +sel.value;
+  function go() { st.max = nv; st.drawn = []; commit(); }
+  if (st.drawn.length) ask('Het spel wordt opnieuw gestart. Doorgaan?', go, function () { sel.value = st.max; }); else go();
+};
+function hostKey(k) {
+  if (anyModal() && !(st.bingo && $('bng').classList.contains('show'))) return;
+  if (st.bingo) return;
+  if (k === 'draw') draw(); else if (k === 'again') again(); else if (k === 'bingo') bingo();
+}
+document.addEventListener('keydown', function (e) {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) return;
+  if (recOpen()) { if (e.code === 'Space') { e.preventDefault(); toggleRec(); } return; }
+  if (st.bingo && e.code === 'Escape') { endBingo(); return; }
+  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : '';
+  if (k) { e.preventDefault(); hostKey(k); }
+});
+document.addEventListener('keyup', function (e) { if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); });
+
+/* ---------- instellingen ---------- */
+function ownCount() { return Object.keys(own).length; }
+function fillVoices() {
+  var sel = $('voice'), v = BINGO.nlVoices(), o = '';
+  if (ownCount()) o += '<option value="__own__">Eigen opnames (' + ownCount() + ' nummers)</option>';
+  o += '<option value="__maarten__">Maarten (opgenomen stem)</option>';
+  o += v.map(function (x) { return '<option>' + x.name + '</option>'; }).join('');
+  sel.innerHTML = o;
+  var ok = set.voice === '__maarten__' || (set.voice === '__own__' && ownCount()) || v.some(function (x) { return x.name === set.voice; });
+  if (!ok) set.voice = '__maarten__';
+  sel.value = set.voice;
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
+$('speak').checked = set.speak;
+$('speak').onchange = function () { set.speak = this.checked; BINGO.saveSettings(set); };
+$('sound').value = set.sound;
+$('sound').onchange = function () { set.sound = this.value; BINGO.saveSettings(set); renderStatus(); };
+$('voice').onchange = function () {
+  set.voice = this.value; BINGO.saveSettings(set);
+  if (!/^__/.test(set.voice)) toast('Let op: een voorleesstem van de telefoon gaat bij "Eén app casten" niet mee naar de tv. Kies Maarten of eigen opnames.');
+  test();
+};
+function test() {
+  if (geluidOpScherm()) BINGO.send({t: 'test', voice: set.voice});
+  else if (/^__/.test(set.voice)) BINGO.say(47, set.voice); else BINGO.tts('Het nummer is 47', set.voice);
+}
+$('test').onclick = test;
+$('open').onclick = function () {
+  var w = window.open('../scherm/', 'fransenScherm', 'width=1280,height=720');
+  if (!w) toast('Pop-up geblokkeerd. Sta pop-ups toe en probeer opnieuw.');
+};
+
+/* ---------- beheer ---------- */
+var draft = null;
+function applyHost() { $('htitle').textContent = cfg.title; $('hsub').textContent = cfg.sub; }
+function fillCfg() {
+  $('ctitle').value = draft.title; $('csub').value = draft.sub;
+  $('cbgp').src = draft.bg || '../assets/achtergrond.jpg';
+  $('cinp').src = draft.intro || '../assets/opening.jpg';
+  $('cion').checked = !!draft.introOn; $('cball').value = draft.ball || '#f27a0d';
+}
+function readForm() { return Object.assign({}, draft, {title: $('ctitle').value, sub: $('csub').value, introOn: $('cion').checked, ball: $('cball').value}); }
+function readImage(file, done) {
+  var r = new FileReader();
+  r.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var s = Math.min(1, 1920 / im.width), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      done(c.toDataURL('image/jpeg', 0.86));
+    };
+    im.onerror = function () { toast('Deze afbeelding kon niet worden gelezen.'); };
+    im.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+function pickImage(btn, inp, key, rst) {
+  $(btn).onclick = function () { $(inp).click(); };
+  $(inp).onchange = function () { var f = this.files[0], el = this; if (!f) return; readImage(f, function (u) { draft = readForm(); draft[key] = u; fillCfg(); el.value = ''; }); };
+  $(rst).onclick = function () { draft = readForm(); draft[key] = null; fillCfg(); };
+}
+pickImage('cbgb', 'cbgf', 'bg', 'cbgr');
+pickImage('cinb', 'cinf', 'intro', 'cinr');
+$('cfgopen').onclick = function () { draft = JSON.parse(JSON.stringify(cfg)); fillCfg(); $('cfgp').classList.add('show'); };
+$('ccancel').onclick = function () { $('cfgp').classList.remove('show'); };
+$('creset').onclick = function () { draft = JSON.parse(JSON.stringify(BINGO.DEF)); fillCfg(); };
+$('csave').onclick = function () {
+  cfg = readForm(); applyHost();
+  BINGO.putCfg(cfg).then(function () { toast('Instellingen opgeslagen.'); }).catch(function () { toast('Opslaan is niet gelukt.'); });
+  $('cfgp').classList.remove('show');
+};
+function download(obj, name) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)], {type: 'application/json'}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Opgeslagen als ' + name + ' (in je Downloads-map).');
+}
+$('cexp').onclick = function () { download({v: 1, cfg: readForm()}, 'bingo-instellingen.json'); };
+$('cimp').onclick = function () { $('cimpf').click(); };
+$('cimpf').onchange = function () {
+  var f = this.files[0], inp = this; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () {
+    try { var c = JSON.parse(r.result).cfg; if (!c || typeof c.title !== 'string') throw 0; draft = Object.assign(JSON.parse(JSON.stringify(BINGO.DEF)), c); fillCfg(); toast('Instellingen geladen. Tik op Opslaan om ze te gebruiken.'); }
+    catch (e) { toast('Dit bestand kon niet worden gelezen.'); }
+    inp.value = '';
+  };
+  r.readAsText(f);
+};
+
+/* ---------- eigen stem opnemen ---------- */
+var recN = 1, recorder = null, recording = false, recStream = null;
+function recOpen() { return $('rec').classList.contains('show'); }
+function renderRec() {
+  $('rnum').textContent = recN;
+  $('rtxt').textContent = (own[recN] ? 'Dit nummer is al opgenomen. Je kunt het opnieuw opnemen.' : 'Nog niet opgenomen.') + '  (' + ownCount() + ' van ' + st.max + ' klaar)';
+  var rb = $('rrec'); rb.textContent = recording ? '⏹ Stop' : '⏺ Opnemen'; rb.className = recording ? 'on' : '';
+  var g = '';
+  for (var i = 1; i <= st.max; i++) g += '<div class="' + (own[i] ? 'ok' : '') + (i === recN ? ' cur' : '') + '" data-n="' + i + '">' + i + '</div>';
+  $('rgrid').innerHTML = g;
+}
+function stopStream() { if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; } }
+function startRec(stream) {
+  var chunks = [], n = recN, mr = new MediaRecorder(stream);
+  recorder = mr;
+  mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = function () {
+    var blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'});
+    own[n] = blob; BINGO.idbPut('n', n, blob).catch(function () { toast('Opslaan is niet gelukt.'); });
+    recording = false; if (recN < st.max) recN++; renderRec();
+  };
+  mr.start(); recording = true; renderRec();
+}
+function toggleRec() {
+  if (recording) { setTimeout(function () { try { recorder.stop(); } catch (e) {} }, 300); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
+  if (recStream && recStream.active) { startRec(recStream); return; }
+  navigator.mediaDevices.getUserMedia({audio: true}).then(function (s) { recStream = s; startRec(s); })
+    .catch(function () { toast('Geen toegang tot de microfoon. Sta de microfoon toe voor deze app.'); });
+}
+$('recopen').onclick = function () { if (recN > st.max) recN = st.max; $('rec').classList.add('show'); renderRec(); };
+$('rrec').onclick = function () { this.blur(); toggleRec(); };
+$('rplay').onclick = function () { if (own[recN]) BINGO.say(recN, '__own__'); else toast('Dit nummer is nog niet opgenomen.'); };
+$('rprev').onclick = function () { if (!recording && recN > 1) { recN--; renderRec(); } };
+$('rnext').onclick = function () { if (!recording && recN < st.max) { recN++; renderRec(); } };
+$('rgrid').onclick = function (e) { var n = +e.target.getAttribute('data-n'); if (n && !recording) { recN = n; renderRec(); } };
+function b64(b) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.readAsDataURL(b); }); }
+function dataToBlob(u) {
+  var m = /^data:(.*?);base64,(.*)$/.exec(u), bin = atob(m[2]), a = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type: m[1]});
+}
+$('rexp').onclick = function () {
+  var keys = Object.keys(own);
+  if (!keys.length) { toast('Er zijn nog geen opnames om op te slaan.'); return; }
+  Promise.all(keys.map(function (k) { return b64(own[k]); })).then(function (arr) {
+    var o = {}; keys.forEach(function (k, i) { o[k] = arr[i]; });
+    download({v: 1, n: o}, 'bingo-eigen-stem.json');
+  });
+};
+$('rimp').onclick = function () { $('rfile').click(); };
+$('rfile').onchange = function () {
+  var f = this.files[0], inp = this; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () {
+    try {
+      var d = JSON.parse(r.result).n, c = 0;
+      Object.keys(d).forEach(function (k) { var b = dataToBlob(d[k]); own[k] = b; BINGO.idbPut('n', +k, b).catch(function () {}); c++; });
+      if (c) set.voice = '__own__';
+      BINGO.saveSettings(set); fillVoices(); renderRec(); toast(c + ' opnames geladen.');
+    } catch (e) { toast('Dit bestand kon niet worden gelezen.'); }
+    inp.value = '';
+  };
+  r.readAsText(f);
+};
+$('rclear').onclick = function () {
+  if (recording) return;
+  ask('Alle eigen opnames wissen?', function () { own = {}; BINGO.idbClear('n').catch(function () {}); if (set.voice === '__own__') set.voice = '__maarten__'; BINGO.saveSettings(set); fillVoices(); recN = 1; renderRec(); });
+};
+$('rclose').onclick = function () {
+  if (recording) { toast('Stop eerst de opname.'); return; }
+  $('rec').classList.remove('show'); stopStream();
+  if (ownCount()) set.voice = '__own__';
+  BINGO.saveSettings(set); fillVoices();
+};
+
+/* ---------- start ---------- */
+fillVoices(); applyHost(); render(false); renderStatus();
+BINGO.idbAll('n').then(function (o) { own = o; fillVoices(); });
+BINGO.getCfg().then(function (c) { cfg = c; applyHost(); });
+if (st.bingo) { st.bingo = false; BINGO.save(st); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>

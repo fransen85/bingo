@@ -3,92 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1aa7c9">
-<title>Bingo scherm (test)</title>
+<meta name="theme-color" content="#1fa9cf">
+<title>Bingo scherm – Familie Fransen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
+:root{--img:url(../assets/achtergrond.jpg);--intro:url(../assets/opening.jpg);--ball:#f27a0d;--ar:1.5988}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff;
-  background:linear-gradient(#27b4d6 0%,#8fdcec 55%,#f6e3b4 56%,#ecd49a 100%)}
-.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin}
-h1{margin:0;font-family:Impact,"Arial Black",sans-serif;font-size:7vmin;letter-spacing:.05em;text-shadow:.5vmin .5vmin 0 #d9381e}
-.ball{width:50vmin;height:50vmin;border-radius:50%;background:#f27a0d;border:2vmin solid #fff;display:flex;align-items:center;justify-content:center;
-  font-family:Impact,"Arial Black",sans-serif;font-size:28vmin;box-shadow:0 2vmin 5vmin rgba(0,0,0,.3)}
-.pop{animation:pop .5s ease}
-@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
-#klok{font-size:3.5vmin;font-weight:bold;color:#17406b}
-#tik{position:fixed;inset:0;background:rgba(12,42,77,.85);display:flex;align-items:center;justify-content:center;text-align:center;
-  font-size:6vmin;font-weight:bold;padding:5vmin;z-index:5}
-#tik small{display:block;font-size:3.5vmin;font-weight:normal;margin-top:2vmin}
+html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"Trebuchet MS",Verdana,sans-serif}
+.bk{position:fixed;inset:-5%;background:var(--img) center/cover;filter:blur(25px)}
+.st{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*var(--ar)));aspect-ratio:var(--ar);background:var(--img) center/100% 100%;container-type:inline-size}
+.ball{position:absolute;left:50%;top:52.6%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;background:var(--ball);border:1.2cqw solid #fff;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:25cqw;line-height:1;color:#fff;-webkit-text-stroke:.6cqw rgba(12,42,77,.6);paint-order:stroke fill;text-shadow:0 0 1.6cqw rgba(12,42,77,.9),0 0 3cqw rgba(12,42,77,.55),0 .9cqw 1.8cqw rgba(0,0,0,.4)}
+.prev{position:absolute;left:90%;top:71.4%;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;border-radius:50%;background:#fff;border:1cqw solid #f47f1f;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:7.5cqw;line-height:1;color:#17406b}
+.st.c{background-size:cover}.st.c .ball{top:60%;width:34%}.st.c .prev{top:74%}
+.ttl,.sbt{position:absolute;left:0;right:0;text-align:center;color:#fff;display:none;z-index:2;white-space:nowrap}
+.ttl{top:3%;font-family:Impact,"Arial Black",sans-serif;font-size:6.5cqw;letter-spacing:.04em;line-height:1.1;text-shadow:.4cqw .4cqw 0 #d9381e,.9cqw .9cqw 0 rgba(0,0,0,.3)}
+.sbt{top:17%;font-size:2.6cqw;font-weight:bold;letter-spacing:.12em;text-shadow:0 .2cqw .8cqw rgba(0,0,0,.6)}
+#intro{position:fixed;inset:0;z-index:10;overflow:hidden;background:#1fa9cf;transition:opacity .9s ease;opacity:0;pointer-events:none}
+#intro.show{opacity:1}
+.ib{position:absolute;inset:-5%;background:var(--intro) center/cover;filter:blur(25px)}
+.im{position:absolute;inset:0;background:var(--intro) center/contain no-repeat}
+#bw{position:fixed;inset:0;z-index:20;background:#1fa9cf;display:none}
+#bw.show{display:block}
+#bw video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:filter .8s}
+#bw.done video{filter:brightness(.55)}
+#bl{position:absolute;left:2%;right:2%;bottom:2%;display:flex;flex-wrap:wrap;gap:.6vw;justify-content:center;opacity:0;transition:opacity .8s}
+#bw.done #bl{opacity:1}
+#bl span{min-width:4.6vw;padding:.4vw .6vw;border-radius:.8vw;background:#fff;color:#17406b;font:bold 2.6vw "Arial Black",Impact,sans-serif;text-align:center;border:.3vw solid #f47f1f}
+.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-40deg)}70%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1)}}
+#tik{position:fixed;inset:0;z-index:50;background:rgba(12,42,77,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5vmin;cursor:pointer}
+#tik b{font-size:7vmin}
+#tik span{font-size:3.6vmin;margin-top:2vmin;max-width:80vw}
+#tik.hide{display:none}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>BINGO TEST</h1>
-  <div class="ball" id="big">?</div>
-  <div id="klok">--:--:--</div>
-</div>
-<div id="tik">👆 Tik één keer op het scherm<small>Daarna mag deze app geluid maken en blijft het scherm aan.</small></div>
+<div class="bk"></div>
+<div class="st" id="st"><div id="ttl" class="ttl"></div><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
+<div id="intro"><div class="ib"></div><div class="im"></div></div>
+<div id="bw"><video id="sv" src="../assets/bingo.mp4" playsinline preload="auto"></video><div id="bl"></div></div>
+<div id="tik"><b>👆 Tik om te starten</b><span>Daarna mag het scherm geluid maken (stem en applaus) en blijft het aan.<br>Dubbeltik later = volledig scherm aan/uit.</span></div>
+<script src="../assets/common.js"></script>
 <script>
-var ctx = null, last = null;
+var st = BINGO.load(), cfg = BINGO.DEF, geluid = false, shownBn = st.bn, lastCur = null;
+var $ = function (id) { return document.getElementById(id); };
 
-// Klok: loopt elke seconde door, zodat je op de tv kunt zien of het beeld blijft lopen.
-function klok() { document.getElementById('klok').textContent = new Date().toLocaleTimeString('nl-NL'); }
-setInterval(klok, 1000); klok();
-
-// Geluid wordt in deze app gemaakt (niet door de voorleesstem van Android),
-// zodat het met "Eén app casten" mee naar de tv gaat.
-function piep() {
-  if (!ctx) return;
-  var t = ctx.currentTime;
-  [660, 880, 1320].forEach(function (f, i) {
-    var o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = f; o.type = 'triangle';
-    g.gain.setValueAtTime(0, t + i * .12); g.gain.linearRampToValueAtTime(.35, t + i * .12 + .02);
-    g.gain.exponentialRampToValueAtTime(.001, t + i * .12 + .35);
-    o.connect(g); g.connect(ctx.destination); o.start(t + i * .12); o.stop(t + i * .12 + .4);
-  });
+function applyCfg() {
+  var r = document.documentElement.style, custom = !!cfg.bg;
+  r.setProperty('--img', 'url(' + (cfg.bg || '../assets/achtergrond.jpg') + ')');
+  r.setProperty('--intro', 'url(' + (cfg.intro || '../assets/opening.jpg') + ')');
+  r.setProperty('--ball', cfg.ball || '#f27a0d');
+  r.setProperty('--ar', custom ? '1.7778' : '1.5988');
+  $('st').classList.toggle('c', custom);
+  var t = $('ttl'), s = $('sbt');
+  t.textContent = cfg.title; s.textContent = cfg.sub;
+  t.style.fontSize = Math.min(6.5, 92 / (Math.max(cfg.title.length, 1) * 0.52)) + 'cqw';
+  s.style.fontSize = Math.min(2.6, 94 / (Math.max(cfg.sub.length, 1) * 0.6)) + 'cqw';
+  t.style.display = custom && cfg.title ? 'block' : 'none';
+  s.style.display = custom && cfg.sub ? 'block' : 'none';
+  render();
 }
 
-function toon(n, geluid) {
-  if (n === last) return;
-  last = n;
-  var b = document.getElementById('big');
-  b.textContent = n == null ? '?' : n;
-  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-  if (geluid && n != null) piep();
+function render() {
+  var d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
+  var b = $('big');
+  if (lastCur !== cur) { lastCur = cur; b.textContent = cur; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  $('prev').textContent = d.length > 1 ? d[d.length - 2] : '–';
+  $('intro').classList.toggle('show', !d.length && !!cfg.introOn);
+  var bw = $('bw'), sv = $('sv');
+  bw.classList.toggle('show', !!st.bingo);
+  if (st.bingo) {
+    $('bl').innerHTML = BINGO.sorted(d).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+    if (shownBn !== st.bn) {
+      shownBn = st.bn;
+      var metGeluid = st.snd === 'scherm' && geluid;
+      bw.classList.remove('done');
+      sv.muted = !metGeluid; sv.currentTime = 0; sv.play().catch(function () { sv.muted = true; sv.play().catch(function () {}); });
+      if (metGeluid) BINGO.playApplaus();
+    }
+  } else {
+    sv.pause(); BINGO.stopApplaus(); shownBn = st.bn;
+  }
 }
+$('sv').addEventListener('ended', function () { $('bw').classList.add('done'); });
 
-function lees() {
-  try { var s = JSON.parse(localStorage.getItem('bingoTest')); return s ? s.n : null; } catch (e) { return null; }
-}
-
-// Berichten van de bediening ontvangen
-var kanaal = 'BroadcastChannel' in window ? new BroadcastChannel('bingo-test') : null;
-if (kanaal) kanaal.onmessage = function (e) { if (e.data && e.data.t === 'nummer') toon(e.data.n, true); };
-addEventListener('storage', function (e) { if (e.key === 'bingoTest') toon(lees(), true); });
-toon(lees(), false);
-
-// Laat de bediening weten dat dit scherm open is
-function hartslag() {
-  var o = {t: 'scherm', zichtbaar: document.visibilityState, geluid: !!ctx, tijd: Date.now()};
-  if (kanaal) kanaal.postMessage(o);
-  try { localStorage.setItem('bingoTestScherm', JSON.stringify(o)); } catch (e) {}
-}
-setInterval(hartslag, 1000); hartslag();
-document.addEventListener('visibilitychange', hartslag);
-
-document.getElementById('tik').onclick = function () {
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
-  this.style.display = 'none';
-  piep(); hartslag();
-};
-document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible' && navigator.wakeLock && ctx) navigator.wakeLock.request('screen').catch(function () {});
+BINGO.on(function (m) {
+  if (m.t === 'state') { st = BINGO.load(); render(); }
+  else if (m.t === 'cfg') BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
+  else if (m.t === 'say' && geluid) BINGO.say(m.n, m.voice);
+  else if (m.t === 'test' && geluid) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
+  else if (m.t === 'ping') hartslag();
 });
 
+// laat de spel-app weten dat dit scherm open is en of het geluid mag maken
+function hartslag() { BINGO.send({t: 'scherm', geluid: geluid, zichtbaar: document.visibilityState, tijd: Date.now()}); }
+setInterval(hartslag, 1000); hartslag();
+document.addEventListener('visibilitychange', function () {
+  hartslag();
+  if (document.visibilityState === 'visible' && geluid && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+});
+
+$('tik').onclick = function () {
+  geluid = true;
+  // geluid 'ontgrendelen' binnen deze tik
+  try { var a = new Audio('../assets/maarten/1.mp3'); a.volume = 0; a.play().then(function () { a.pause(); }).catch(function () {}); } catch (e) {}
+  var sv = $('sv'); sv.muted = true; sv.play().then(function () { sv.pause(); sv.currentTime = 0; }).catch(function () {});
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+  this.classList.add('hide');
+  hartslag();
+};
+function fs() {
+  if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+}
+document.addEventListener('dblclick', fs);
+// toetsen op een laptop: doorsturen naar de spel-app
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'f' || e.key === 'F') { fs(); return; }
+  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : '';
+  if (k) { e.preventDefault(); BINGO.send({t: 'key', k: k}); }
+});
+
+BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
+render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
