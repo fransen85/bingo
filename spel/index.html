@@ -113,6 +113,7 @@ label{font-weight:bold}
 <div class="wrap">
   <h1 id="htitle"></h1>
   <div class="sub" id="hsub"></div>
+  <button class="alt" id="install" style="display:none">📲 Installeer Bingo spel als app</button>
   <div id="status">Tv-scherm niet gevonden</div>
   <button id="draw">🎱 Trek nummer</button>
   <div class="main">
@@ -145,6 +146,7 @@ var st = BINGO.load(), set = BINGO.settings(), cfg = BINGO.DEF, scherm = null, l
 function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
 function ask(text, yes, no) {
   var d = $('dlg'); $('dlgtxt').textContent = text;
+  $('dlgno').style.display = ''; $('dlgyes').textContent = 'Ja';
   $('dlgyes').onclick = function () { d.classList.remove('show'); yes(); };
   $('dlgno').onclick = function () { d.classList.remove('show'); if (no) no(); };
   d.classList.add('show');
@@ -432,6 +434,7 @@ $('rclose').onclick = function () {
 
 /* ---------- start ---------- */
 fillVoices(); applyHost(); render(false); renderStatus();
+BINGO.installButton($('install'), function (t) { ask(t, function () {}); $('dlgno').style.display = 'none'; $('dlgyes').textContent = 'OK'; });
 BINGO.idbAll('n').then(function (o) { own = o; fillVoices(); });
 BINGO.getCfg().then(function (c) { cfg = c; applyHost(); });
 if (st.bingo) { st.bingo = false; BINGO.save(st); }
