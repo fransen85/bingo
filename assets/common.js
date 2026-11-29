@@ -141,7 +141,10 @@ var BINGO = (function () {
         promptEvt.prompt();
         promptEvt.userChoice.then(function (r) { if (r.outcome === 'accepted') btn.style.display = 'none'; promptEvt = null; });
       } else {
-        help('Installeren: tik in Chrome rechtsboven op ⋮ en kies "Toevoegen aan startscherm" → "Installeren". Staat er "Openen in app"? Dan is hij al geïnstalleerd.');
+        var tel = /Android|iPhone|iPad/i.test(navigator.userAgent);
+        help(tel
+          ? 'Installeren: tik in Chrome rechtsboven op ⋮ en kies "Toevoegen aan startscherm" → "Installeren". Staat er "Openen in app"? Dan is hij al geïnstalleerd.'
+          : 'Installeren op de computer: klik in Chrome rechtsboven op ⋮ → "Casten, opslaan en delen" → "Pagina installeren als app…" (of klik op het installeer-icoon rechts in de adresbalk). Tip: Chrome biedt het installatievenster soms pas aan nadat je even op de pagina bent geweest; probeer de knop dan over een halve minuut nog eens.');
       }
     });
     addEventListener('appinstalled', function () { btn.style.display = 'none'; });
