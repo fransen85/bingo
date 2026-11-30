@@ -6,20 +6,95 @@ var BINGO = (function () {
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
-  /* ---------- berichten tussen de apps ---------- */
+  /* ---------- berichten tussen de apps ----------
+     1. op hetzelfde toestel: BroadcastChannel / localStorage (werkt zonder internet)
+     2. tussen twee toestellen: Supabase Realtime, alleen als er een spelcode is gekoppeld */
+  var NET = {url: 'https://onptutmhtlnxbziicdyy.supabase.co', key: 'sb_publishable_kURHkPMtrQyAb6KNhf5rUQ_5NCCtjLg'};
   var ch = 'BroadcastChannel' in window ? new BroadcastChannel('fransen-bingo') : null;
-  var listeners = [];
+  var listeners = [], seen = {};
   function on(f) { listeners.push(f); }
   function emit(m) { listeners.forEach(function (f) { try { f(m); } catch (e) { console.error(e); } }); }
-  if (ch) ch.onmessage = function (e) { emit(e.data); };
+  function mid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+  // hetzelfde bericht kan via twee wegen binnenkomen; dan maar één keer verwerken
+  function deliver(m, via) {
+    if (m._id) { if (seen[m._id]) return; seen[m._id] = Date.now(); }
+    m.via = via; emit(m);
+  }
+  setInterval(function () { var t = Date.now() - 60000; for (var k in seen) if (seen[k] < t) delete seen[k]; }, 30000);
+  if (ch) ch.onmessage = function (e) { deliver(e.data, 'lokaal'); };
   addEventListener('storage', function (e) {
-    if (e.key === KEY) emit({t: 'state'});
-    else if (e.key === KEY + 'Cfg') emit({t: 'cfg'});
-    else if (e.key === KEY + 'Msg' && e.newValue && !ch) { try { emit(JSON.parse(e.newValue)); } catch (x) {} }
+    if (e.key === KEY) emit({t: 'state', via: 'lokaal'});
+    else if (e.key === KEY + 'Cfg') emit({t: 'cfg', via: 'lokaal'});
+    else if (e.key === KEY + 'Msg' && e.newValue && !ch) { try { deliver(JSON.parse(e.newValue), 'lokaal'); } catch (x) {} }
   });
   function send(m) {
+    m = Object.assign({_id: mid()}, m);
     if (ch) ch.postMessage(m);
-    else { try { localStorage.setItem(KEY + 'Msg', JSON.stringify(Object.assign({_: Date.now() + Math.random()}, m))); } catch (e) {} }
+    else { try { localStorage.setItem(KEY + 'Msg', JSON.stringify(m)); } catch (e) {} }
+    netSend(m);
+  }
+
+  /* ---------- internet (Supabase) ---------- */
+  var net = {code: null, client: null, ch: null, status: 'uit'}, netListeners = [];
+  function onNet(f) { netListeners.push(f); }
+  function setNet(s) { net.status = s; netListeners.forEach(function (f) { try { f(s, net.code); } catch (e) {} }); }
+  function netSend(m) {
+    if (!net.ch || net.status !== 'verbonden') return false;
+    var p = m;
+    if (m.t === 'state') p = Object.assign({}, m, {st: load()});
+    try { net.ch.send({type: 'broadcast', event: 'm', payload: p}); return true; } catch (e) { return false; }
+  }
+  function netRecv(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'state' && m.st) {
+      try { localStorage.setItem(KEY, JSON.stringify(m.st)); } catch (e) {}
+      delete m.st;
+    }
+    // instellingen van de spel-app; afbeeldingen komen los (berichten mogen niet te groot zijn)
+    if (m.t === 'cfgdata' && m.cfg) {
+      getCfg().then(function (old) {
+        var c = m.cfg;
+        ['bg', 'intro'].forEach(function (k) { if (c[k] === 'volgt') c[k] = old[k]; });
+        return idbPut('cfg', 'settings', c);
+      }).catch(function () {}).then(function () { deliver({_id: m._id, t: 'cfg'}, 'net'); });
+      return;
+    }
+    if (m.t === 'cfgimg' && (m.k === 'bg' || m.k === 'intro')) {
+      getCfg().then(function (c) { c[m.k] = m.v || null; return idbPut('cfg', 'settings', c); })
+        .catch(function () {}).then(function () { deliver({_id: m._id, t: 'cfg'}, 'net'); });
+      return;
+    }
+    deliver(m, 'net');
+  }
+  function connect(code) {
+    disconnect();
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) return;
+    net.code = code;
+    if (!window.supabase) { setNet('fout'); return; }
+    try {
+      if (!net.client) net.client = supabase.createClient(NET.url, NET.key, {auth: {persistSession: false, autoRefreshToken: false}});
+      setNet('verbinden');
+      var c = net.client.channel('fransen-bingo-' + code, {config: {broadcast: {self: false}}});
+      net.ch = c;
+      c.on('broadcast', {event: 'm'}, function (r) { netRecv(r.payload); });
+      c.subscribe(function (s) {
+        if (net.ch !== c) return;
+        if (s === 'SUBSCRIBED') { setNet('verbonden'); send({t: 'hallo'}); }
+        else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') setNet('fout');
+        else if (s === 'CLOSED') setNet('verbinden');
+      });
+    } catch (e) { console.error(e); setNet('fout'); }
+  }
+  function disconnect() {
+    if (net.ch && net.client) { try { net.client.removeChannel(net.ch); } catch (e) {} }
+    net.ch = null; net.code = null; setNet('uit');
+  }
+  function netStatus() { return net.status; }
+  function newCode() {
+    var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = '';
+    for (var i = 0; i < 4; i++) c += a[Math.floor(Math.random() * a.length)];
+    return c;
   }
 
   /* ---------- spelstand ---------- */
@@ -152,5 +227,6 @@ var BINGO = (function () {
 
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
-    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp};
+    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp,
+    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, newCode: newCode, mid: mid};
 })();
