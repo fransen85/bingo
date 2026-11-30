@@ -36,6 +36,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 #tik b{font-size:7vmin}
 #tik span{font-size:3.6vmin;margin-top:2vmin;max-width:80vw}
 #tik.hide{display:none}
+.koppel{display:flex;align-items:center;gap:2vmin;background:#fff;color:#17406b;border-radius:2vmin;padding:1.6vmin 2.4vmin;text-align:left}
+.koppel .qr{width:16vmin;height:16vmin;background:#fff}
+.koppel .qr img,.koppel .qr svg{width:100%;height:100%;display:block}
+.koppel b{display:block;font-size:2.6vmin}
+.koppel .code{font:bold 6vmin Impact,"Arial Black",sans-serif;letter-spacing:.12em;color:#f27a0d}
+.koppel small{display:block;font-size:2vmin}
+#tik .koppel{margin-top:4vmin}
+#tik .koppel b{font-size:2.6vmin}
+#badge{position:fixed;left:2vmin;bottom:2vmin;z-index:15;transform-origin:left bottom;transform:scale(.8);opacity:0;transition:opacity .6s;pointer-events:none}
+#badge.show{opacity:1}
 #install{margin-top:4vmin;font:bold max(3.6vmin,16px) "Trebuchet MS",Verdana,sans-serif;border:0;border-radius:2vmin;padding:2.2vmin 4vmin;background:#f27a0d;color:#fff;cursor:pointer}
 </style>
 </head>
@@ -44,11 +54,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 <div class="st" id="st"><div id="ttl" class="ttl"></div><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
 <div id="intro"><div class="ib"></div><div class="im"></div></div>
 <div id="bw"><video id="sv" src="../assets/bingo.mp4" playsinline preload="auto"></video><div id="bl"></div></div>
+<div id="badge" class="koppel"></div>
 <div id="tik"><b>👆 Tik om te starten</b><span>Daarna mag het scherm geluid maken (stem en applaus) en blijft het aan.<br>Dubbeltik later = volledig scherm aan/uit.</span>
   <button id="install" style="display:none">📲 Installeer Bingo scherm als app</button>
-  <span id="ihelp" style="display:none;background:rgba(255,255,255,.15);padding:2vmin;border-radius:2vmin"></span></div>
+  <span id="ihelp" style="display:none;background:rgba(255,255,255,.15);padding:2vmin;border-radius:2vmin"></span>
+  <div class="koppel" id="tkoppel"></div></div>
+<script src="../assets/supabase.js"></script>
+<script src="../assets/qrcode.js"></script>
 <script src="../assets/common.js"></script>
 <script>
+var lastSpel = 0;
 var st = BINGO.load(), cfg = BINGO.DEF, geluid = false, shownBn = st.bn, lastCur = null;
 var $ = function (id) { return document.getElementById(id); };
 
@@ -68,12 +83,19 @@ function applyCfg() {
   render();
 }
 
+// koppel-kaartje alleen tonen zolang er nog geen spel-app verbonden is
+function badge() {
+  var gekoppeld = Date.now() - lastSpel < 6000;
+  $('badge').classList.toggle('show', !st.drawn.length && !st.bingo && !gekoppeld);
+}
+setInterval(badge, 1000);
 function render() {
   var d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
   var b = $('big');
   if (lastCur !== cur) { lastCur = cur; b.textContent = cur; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   $('prev').textContent = d.length > 1 ? d[d.length - 2] : '–';
   $('intro').classList.toggle('show', !d.length && !!cfg.introOn);
+  badge();
   var bw = $('bw'), sv = $('sv');
   bw.classList.toggle('show', !!st.bingo);
   if (st.bingo) {
@@ -96,7 +118,8 @@ BINGO.on(function (m) {
   else if (m.t === 'cfg') BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
   else if (m.t === 'say' && geluid) BINGO.say(m.n, m.voice);
   else if (m.t === 'test' && geluid) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
-  else if (m.t === 'ping') hartslag();
+  else if (m.t === 'ping' || m.t === 'hallo') hartslag();
+  else if (m.t === 'spel') { lastSpel = Date.now(); badge(); }
 });
 
 // laat de spel-app weten dat dit scherm open is en of het geluid mag maken
@@ -130,6 +153,24 @@ document.addEventListener('keydown', function (e) {
 
 BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
 render();
+
+/* koppelen met een ander toestel via internet */
+var code = localStorage.getItem('fransenBingo2Code');
+if (!code) { code = BINGO.newCode(); try { localStorage.setItem('fransenBingo2Code', code); } catch (e) {} }
+var spelUrl = location.href.split('#')[0].split('?')[0].replace(/scherm\/(index\.html)?$/, 'spel/') + '?code=' + code;
+function qrSvg() {
+  if (!window.qrcode) return '';
+  var q = qrcode(0, 'M'); q.addData(spelUrl); q.make();
+  return q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+}
+function koppelHtml(status) {
+  var t = status === 'verbonden' ? '📡 Klaar voor koppelen' : status === 'verbinden' ? '📡 Verbinden…' : '📡 Geen internet – koppelen via een ander toestel lukt nu niet';
+  return '<div class="qr">' + qrSvg() + '</div><div><b>Bedienen met een andere telefoon?</b><small>Scan de QR-code of vul in Bingo spel deze code in:</small><div class="code">' + code + '</div><small>' + t + '</small></div>';
+}
+function toonKoppel(status) { $('badge').innerHTML = koppelHtml(status); $('tkoppel').innerHTML = koppelHtml(status); }
+BINGO.onNet(toonKoppel);
+toonKoppel('verbinden');
+BINGO.connect(code);
 BINGO.installButton($('install'), function (t) { var h = $('ihelp'); h.textContent = t; h.style.display = 'block'; });
 $('ihelp').addEventListener('click', function (e) { e.stopPropagation(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

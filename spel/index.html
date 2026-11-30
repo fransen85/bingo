@@ -131,6 +131,7 @@ label{font-weight:bold}
     <summary>⚙ Instellingen</summary>
     <div class="row"><label><input type="checkbox" id="speak"> Voorlezen</label></div>
     <div class="row"><label>Stem:</label> <select id="voice"></select> <button id="test">🔊 Test</button></div>
+    <div class="row"><label>📡 Tv-scherm op een ander toestel:</label> <input type="text" id="code" maxlength="4" placeholder="code" style="width:90px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button class="alt" id="koppel">Koppelen</button> <button id="ontkoppel">Ontkoppelen</button> <span id="netst" style="font-weight:bold"></span></div>
     <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Deze telefoon</option></select></div>
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
     <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
@@ -138,6 +139,7 @@ label{font-weight:bold}
   <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo</div>
 </div>
 
+<script src="../assets/supabase.js"></script>
 <script src="../assets/common.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
@@ -155,22 +157,27 @@ function anyModal() { return !!document.querySelector('.modal.show'); }
 
 /* ---------- tv-scherm ---------- */
 function schermOk() { return scherm && Date.now() - scherm.tijd < 3500; }
-function geluidOpScherm() { return set.sound === 'scherm' && schermOk() && scherm.geluid; }
+// eigen opnames staan alleen op dit toestel; bij een scherm via internet spelen we die hier af
+function geluidOpScherm() { return set.sound === 'scherm' && schermOk() && scherm.geluid && !(scherm.via === 'net' && set.voice === '__own__'); }
 function renderStatus() {
   var s = $('status'), ok = schermOk();
   s.className = ok ? 'ok' : '';
   if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit deze telefoon)' : '');
   else if (!scherm.geluid) s.textContent = '📺 Tv-scherm verbonden – tik één keer op het tv-scherm om het geluid aan te zetten';
-  else s.textContent = '📺 Tv-scherm verbonden ✅' + (scherm.zichtbaar === 'visible' ? '' : ' (op de achtergrond)') + ' · geluid via ' + (geluidOpScherm() ? 'tv' : 'deze telefoon');
+  else s.textContent = '📺 Tv-scherm verbonden ✅' + (scherm.via === 'net' ? ' via internet' : '') + (scherm.zichtbaar === 'visible' ? '' : ' (op de achtergrond)') + ' · geluid via ' + (geluidOpScherm() ? 'tv' : 'deze telefoon');
 }
 setInterval(renderStatus, 1000);
 
 BINGO.on(function (m) {
-  if (m.t === 'scherm') { var eerst = !schermOk(); scherm = m; if (eerst) renderStatus(); }
+  if (m.t === 'scherm') { var eerst = !schermOk(); scherm = m; if (eerst) { renderStatus(); if (m.via === 'net') syncNet(); } }
+  else if (m.t === 'hallo') syncNet();
   else if (m.t === 'state') { st = BINGO.load(); render(false); }
   else if (m.t === 'key') hostKey(m.k);
 });
 BINGO.send({t: 'ping'});
+// laat het tv-scherm weten dat er een spel-app verbonden is
+setInterval(function () { BINGO.send({t: 'spel'}); }, 2000);
+BINGO.send({t: 'spel'});
 
 /* ---------- geluid ---------- */
 function announce(n) {
@@ -334,7 +341,7 @@ $('ccancel').onclick = function () { $('cfgp').classList.remove('show'); };
 $('creset').onclick = function () { draft = JSON.parse(JSON.stringify(BINGO.DEF)); fillCfg(); };
 $('csave').onclick = function () {
   cfg = readForm(); applyHost();
-  BINGO.putCfg(cfg).then(function () { toast('Instellingen opgeslagen.'); }).catch(function () { toast('Opslaan is niet gelukt.'); });
+  BINGO.putCfg(cfg).then(function () { toast('Instellingen opgeslagen.'); sendCfgNet(); }).catch(function () { toast('Opslaan is niet gelukt.'); });
   $('cfgp').classList.remove('show');
 };
 function download(obj, name) {
@@ -431,6 +438,70 @@ $('rclose').onclick = function () {
   if (ownCount()) set.voice = '__own__';
   BINGO.saveSettings(set); fillVoices();
 };
+
+/* ---------- koppelen via internet ---------- */
+function shrink(url, max, q) {
+  return new Promise(function (res) {
+    if (!url) { res(null); return; }
+    var im = new Image();
+    im.onload = function () {
+      var s = Math.min(1, max / im.width), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', q));
+    };
+    im.onerror = function () { res(null); };
+    im.src = url;
+  });
+}
+// maak een afbeelding klein genoeg voor één bericht (max ~230 kB)
+function fitImage(url) {
+  var steps = [[1600, .75], [1280, .7], [1100, .62], [960, .55], [800, .5]], i = 0;
+  function next() {
+    if (i >= steps.length) return Promise.resolve(null);
+    var s = steps[i++];
+    return shrink(url, s[0], s[1]).then(function (u) { return !u || u.length < 230000 ? u : next(); });
+  }
+  return next();
+}
+function sendCfgNet() {
+  if (BINGO.netStatus() !== 'verbonden') return;
+  var c = Object.assign({}, cfg, {bg: cfg.bg ? 'volgt' : null, intro: cfg.intro ? 'volgt' : null});
+  BINGO.send({t: 'cfgdata', cfg: c});
+  ['bg', 'intro'].forEach(function (k) {
+    if (!cfg[k]) return;
+    fitImage(cfg[k]).then(function (u) {
+      if (u) BINGO.send({t: 'cfgimg', k: k, v: u});
+      else toast('Een eigen afbeelding kon niet naar het tv-scherm worden gestuurd.');
+    });
+  });
+}
+function syncNet() { BINGO.send({t: 'state'}); sendCfgNet(); }
+function showNet(s, code) {
+  var e = $('netst');
+  e.textContent = s === 'uit' ? '' : s === 'verbonden' ? '✅ ' + code : s === 'verbinden' ? '⏳ verbinden…' : '⚠ geen verbinding';
+  $('ontkoppel').style.display = s === 'uit' ? 'none' : '';
+  if (s === 'verbonden') syncNet();
+}
+BINGO.onNet(showNet); showNet('uit');
+function koppel(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 4) { toast('Vul de code van 4 tekens in die op het tv-scherm staat.'); return; }
+  try { localStorage.setItem('fransenBingo2Link', code); } catch (e) {}
+  $('code').value = code; BINGO.connect(code);
+}
+$('koppel').onclick = function () { koppel($('code').value); };
+$('ontkoppel').onclick = function () { try { localStorage.removeItem('fransenBingo2Link'); } catch (e) {} BINGO.disconnect(); $('code').value = ''; toast('Ontkoppeld. Het spel werkt nu alleen op dit toestel.'); };
+(function () {
+  var q = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search);
+  if (q) {
+    koppel(q[1]); toast('Gekoppeld met tv-scherm ' + q[1].toUpperCase() + '.');
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  } else {
+    var c = localStorage.getItem('fransenBingo2Link');
+    if (c) koppel(c);
+  }
+})();
 
 /* ---------- start ---------- */
 fillVoices(); applyHost(); render(false); renderStatus();
